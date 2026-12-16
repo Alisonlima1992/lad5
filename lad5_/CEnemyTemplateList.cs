@@ -3,6 +3,7 @@ using System.Linq;
 
 namespace EnemyEditor
 {
+
     public class CEnemyTemplateList
     {
         private readonly List<CEnemyTemplate> enemies = new List<CEnemyTemplate>();

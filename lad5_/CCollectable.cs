@@ -4,7 +4,6 @@ using System.Windows.Shapes;
 
 namespace EnemyEditor
 {
-
     public abstract class CCollectable
     {
         private readonly Point position;

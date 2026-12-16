@@ -54,12 +54,12 @@ namespace EnemyEditor
             get { return spawnChance; }
             set { spawnChance = value >= 0 ? value : 0; }
         }
-
         [JsonIgnore]
         public abstract string TypeDisplayName { get; }
 
         [JsonIgnore]
         public string EnemyTypeName => GetType().Name.Replace("Template", "");
+
         public virtual object[] GetSpecialArgs()
         {
             return Array.Empty<object>();

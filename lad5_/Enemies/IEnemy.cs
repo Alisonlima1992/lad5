@@ -13,5 +13,7 @@ namespace EnemyEditor
         string LastHitInfo { get; }
 
         void TakeDamage(BigNumber damage);
+
+        event EnemyEventHandler? Damaged;
     }
 }

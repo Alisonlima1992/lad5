@@ -20,6 +20,7 @@ namespace EnemyEditor
 
             ApplyDamage(reduced);
             LastHitInfo = $"-{reduced} HP (броня поглотила {Armor}%)";
+            OnDamaged();
         }
     }
 }

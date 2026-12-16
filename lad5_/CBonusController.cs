@@ -1,10 +1,24 @@
 using System;
 using System.Collections.Generic;
 using System.Windows;
-using System.Windows.Controls;
+using System.Windows.Shapes;
 
 namespace EnemyEditor
 {
+    public delegate void SphereEventHandler(object sender, SphereEventArgs e);
+
+    public class SphereEventArgs : EventArgs
+    {
+        public Ellipse Sprite { get; }
+        public string Message { get; }
+
+        public SphereEventArgs(Ellipse sprite, string message)
+        {
+            Sprite = sprite;
+            Message = message;
+        }
+    }
+
     public class CBonusController
     {
         private const double MinSpawnInterval = 3;
@@ -17,44 +31,42 @@ namespace EnemyEditor
         private readonly Random rng = new Random();
         private readonly CGame game;
         private double timeToNextSpawn;
-        private readonly Canvas scene;
-        private readonly ListBox log;
 
-        public CBonusController(CGame game, Canvas scene, ListBox log)
+        public event SphereEventHandler? SphereAdded;
+        public event SphereEventHandler? SphereRemoved;
+
+        public CBonusController(CGame game)
         {
             this.game = game;
-            this.scene = scene;
-            this.log = log;
             timeToNextSpawn = NextInterval();
         }
 
         private double NextInterval() => rng.NextDouble() * (MaxSpawnInterval - MinSpawnInterval) + MinSpawnInterval;
 
-        public void Update(double delta)
+        public void Update(double delta, Size sceneSize)
         {
             timeToNextSpawn -= delta;
             if (timeToNextSpawn <= 0)
             {
-                SpawnSphere();
+                SpawnSphere(sceneSize);
                 timeToNextSpawn = NextInterval();
             }
 
             for (int i = spheres.Count - 1; i >= 0; i--)
             {
                 if (spheres[i].updateLifetime(delta))
-                    RemoveSphere(spheres[i]);
+                    RemoveSphere(spheres[i], "");
             }
         }
 
-        private void SpawnSphere()
+        private void SpawnSphere(Size sceneSize)
         {
-            double width = scene.ActualWidth;
-            double height = scene.ActualHeight;
-            if (width <= MaxSize || height <= MaxSize)
+            if (sceneSize.Width <= MaxSize || sceneSize.Height <= MaxSize)
                 return;
 
             double size = rng.NextDouble() * (MaxSize - MinSize) + MinSize;
-            var position = new Point(rng.NextDouble() * (width - size), rng.NextDouble() * (height - size));
+            var position = new Point(rng.NextDouble() * (sceneSize.Width - size),
+                                     rng.NextDouble() * (sceneSize.Height - size));
 
             CCollectable sphere = rng.Next(3) switch
             {
@@ -64,13 +76,13 @@ namespace EnemyEditor
             };
 
             spheres.Add(sphere);
-            scene.Children.Add(sphere.getSprite());
+            SphereAdded?.Invoke(this, new SphereEventArgs(sphere.getSprite(), ""));
         }
 
-        private void RemoveSphere(CCollectable sphere)
+        private void RemoveSphere(CCollectable sphere, string message)
         {
-            scene.Children.Remove(sphere.getSprite());
             spheres.Remove(sphere);
+            SphereRemoved?.Invoke(this, new SphereEventArgs(sphere.getSprite(), message));
         }
 
         public bool MouseClick(Point mousePosition)
@@ -80,8 +92,7 @@ namespace EnemyEditor
                 string? message = spheres[i].onClick(game, mousePosition);
                 if (message != null)
                 {
-                    RemoveSphere(spheres[i]);
-                    log.Items.Insert(0, message);
+                    RemoveSphere(spheres[i], message);
                     return true;
                 }
             }

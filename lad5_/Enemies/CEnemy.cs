@@ -13,6 +13,8 @@ namespace EnemyEditor
 
         public bool IsDead => CurrentLife.IsZero;
 
+        public event EnemyEventHandler? Damaged;
+
         protected CEnemy(string name, string iconName, BigNumber baseLife, BigNumber gold)
         {
             Name = name;
@@ -26,6 +28,12 @@ namespace EnemyEditor
         {
             ApplyDamage(damage);
             LastHitInfo = $"-{damage} HP";
+            OnDamaged();
+        }
+
+        protected void OnDamaged()
+        {
+            Damaged?.Invoke(this, new EnemyEventArgs(this, LastHitInfo));
         }
 
         protected void ApplyDamage(BigNumber damage)

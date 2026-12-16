@@ -4,6 +4,7 @@ using System.Linq;
 
 namespace EnemyEditor
 {
+
     public class CGame
     {
         private readonly List<CEnemyTemplate> templates;
@@ -14,12 +15,20 @@ namespace EnemyEditor
         public IEnemy? CurrentEnemy { get; private set; }
         public int EnemiesKilled { get; private set; }
 
-        public string LastHitMessage { get; private set; } = "";
+        public event EnemyEventHandler? EnemySpawned;
+
+        public event EnemyEventHandler? EnemyDamaged;
+
+        public event EnemyEventHandler? EnemyKilled;
 
         public CGame(List<CEnemyTemplate> templates)
         {
             this.templates = templates ?? new List<CEnemyTemplate>();
             Player = new CPlayer();
+        }
+
+        public void Start()
+        {
             SpawnNext();
         }
 
@@ -48,10 +57,14 @@ namespace EnemyEditor
 
         public void SpawnNext()
         {
+            if (CurrentEnemy != null)
+                CurrentEnemy.Damaged -= OnCurrentEnemyDamaged;
+
             CEnemyTemplate? template = ChooseTemplate();
             if (template == null)
             {
                 CurrentEnemy = null;
+                EnemySpawned?.Invoke(this, new EnemyEventArgs(null, "нет противников"));
                 return;
             }
 
@@ -69,7 +82,16 @@ namespace EnemyEditor
                 .Concat(template.GetSpecialArgs())
                 .ToArray();
 
-            CurrentEnemy = EnemyFactory.CreateEnemy(template.EnemyTypeName, args);
+            IEnemy enemy = EnemyFactory.CreateEnemy(template.EnemyTypeName, args);
+            enemy.Damaged += OnCurrentEnemyDamaged;
+            CurrentEnemy = enemy;
+
+            EnemySpawned?.Invoke(this, new EnemyEventArgs(enemy, $"появился {enemy.Name} ({enemy.TypeName})"));
+        }
+
+        private void OnCurrentEnemyDamaged(object sender, EnemyEventArgs e)
+        {
+            EnemyDamaged?.Invoke(this, e);
         }
 
         private CEnemyTemplate? ChooseTemplate()
@@ -100,14 +122,14 @@ namespace EnemyEditor
             if (!Player.TryStartAttack(CooldownMultiplier))
                 return false;
 
-            CurrentEnemy.TakeDamage(CurrentDamage);
-            LastHitMessage = $"{CurrentEnemy.Name}: {CurrentEnemy.LastHitInfo}";
+            IEnemy enemy = CurrentEnemy;
+            enemy.TakeDamage(CurrentDamage);
 
-            if (CurrentEnemy.IsDead)
+            if (enemy.IsDead)
             {
-                Player.AddGold(CurrentEnemy.Gold);
-                LastHitMessage = $"{CurrentEnemy.Name} побеждён! +{CurrentEnemy.Gold} з.";
+                Player.AddGold(enemy.Gold);
                 EnemiesKilled++;
+                EnemyKilled?.Invoke(this, new EnemyEventArgs(enemy, $"{enemy.Name} побеждён! +{enemy.Gold} з."));
                 SpawnNext();
             }
             return true;

@@ -19,7 +19,8 @@ namespace EnemyEditor
 
         public override void TakeDamage(BigNumber damage)
         {
-            base.TakeDamage(damage);
+            ApplyDamage(damage);
+            LastHitInfo = $"-{damage} HP";
 
             if (!IsDead && random.NextDouble() < HealChance)
             {
@@ -29,6 +30,8 @@ namespace EnemyEditor
                 Heal(amount);
                 LastHitInfo += $", вылечился на {amount} HP";
             }
+
+            OnDamaged();
         }
     }
 }
